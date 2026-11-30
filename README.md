@@ -8,6 +8,8 @@
 Isolate stops that, in any language, with one `docker run`.**
 
 [![CI](https://github.com/tathagata1010/isolate-tx/actions/workflows/ci.yml/badge.svg)](https://github.com/tathagata1010/isolate-tx/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/isolate-tx?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/isolate-tx/)
+[![npm](https://img.shields.io/npm/v/isolate-tx?logo=npm&label=npm)](https://www.npmjs.com/package/isolate-tx)
 ![Tests](https://img.shields.io/badge/tests-209%20passing-brightgreen)
 ![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
@@ -19,6 +21,11 @@ Isolate stops that, in any language, with one `docker run`.**
 [Quickstart](#-quickstart-60-seconds) · [Why](#-the-bug-every-multi-agent-system-has) ·
 [Use cases](#-what-teams-use-it-for) · [Compare](#-isolate-vs-what-you-might-use-today) ·
 [How it works](#-how-it-works) · [Production](#-running-it-in-production) · [Docs](#-docs)
+
+**Get it:** [PyPI](https://pypi.org/project/isolate-tx/) · [npm](https://www.npmjs.com/package/isolate-tx) ·
+[MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.tathagata1010/isolate-tx) ·
+[Docker image](https://github.com/tathagata1010/isolate-tx/pkgs/container/isolate) ·
+[Release jars](https://github.com/tathagata1010/isolate-tx/releases/latest) · Maven Central (coming soon)
 
 </div>
 
@@ -66,7 +73,7 @@ docker run -p 127.0.0.1:7070:7070 -v isolate-data:/data ghcr.io/tathagata1010/is
 
 <sub>This publishes the port on your machine only. Before exposing it to a network, set `ISOLATE_API_KEY` (see [deployment](docs/deployment.md)).</sub>
 
-<sub>Build the image from source with `docker build -t ghcr.io/tathagata1010/isolate .` (the registry image ships with the first tagged release). No Docker? `mvn -pl isolate-server -am package` then `java -jar isolate-server/target/isolate-server.jar`. Want webhooks too? `docker compose up`.</sub>
+<sub>Build the image from source with `docker build -t ghcr.io/tathagata1010/isolate .`. No Docker? Download `isolate-server.jar` from the [latest release](https://github.com/tathagata1010/isolate-tx/releases/latest) and run `java -jar isolate-server.jar`. Want webhooks too? `docker compose up`.</sub>
 
 **2. Wrap the step that reads, decides and writes.** Pick your language:
 
@@ -130,7 +137,7 @@ plan. See [MCP setup](docs/mcp.md).
 </details>
 
 <details>
-<summary><b>Java</b> (embedded, no server) · Maven Central</summary>
+<summary><b>Java</b> (embedded, no server) · Maven Central (coming soon)</summary>
 
 ```xml
 <dependency>
