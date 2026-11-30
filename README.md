@@ -26,6 +26,12 @@ Isolate stops that, in any language, with one `docker run`.**
 
 ## 💥 The bug every multi-agent system has
 
+
+
+https://github.com/user-attachments/assets/11e019ef-fdc3-4515-8dad-6fcaf742d64b
+
+
+
 Two support agents each approve a **$70** refund from the same **$100** budget. Both read `$100`, both
 think for a few seconds, both approve. The stored balance says `$30`, which looks fine. **$140 left the
 building.**
