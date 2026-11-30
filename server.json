@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tathagata1010/isolate-tx",
+  "title": "Isolate",
+  "description": "Transactions for AI agents: stop concurrent agents from overwriting each other's shared state.",
+  "websiteUrl": "https://github.com/tathagata1010/isolate-tx/blob/main/docs/mcp.md",
+  "repository": {
+    "url": "https://github.com/tathagata1010/isolate-tx",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "isolate-tx",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "ISOLATE_URL",
+          "description": "URL of the Isolate server that all your agents share",
+          "default": "http://localhost:7070"
+        },
+        {
+          "name": "ISOLATE_API_KEY",
+          "description": "API key, if the server was started with ISOLATE_API_KEY",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

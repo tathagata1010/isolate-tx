@@ -28,21 +28,26 @@ claude mcp add --transport http isolate http://localhost:7070/mcp
 With an API key, add the header `Authorization: Bearer <key>` in the client's config
 (for Claude Code: `--header "Authorization: Bearer $ISOLATE_API_KEY"`).
 
-**Clients that only speak stdio** run the bridge, which forwards to the shared server:
+**Clients that only speak stdio** (Claude Desktop and others) run the bridge from the `isolate-tx` npm
+package, which forwards to the shared server. It needs Node.js 18+ and nothing else:
 
 ```json
 {
   "mcpServers": {
     "isolate": {
-      "command": "java",
-      "args": ["-jar", "/path/to/isolate-server.jar", "mcp", "--url", "http://localhost:7070"]
+      "command": "npx",
+      "args": ["-y", "isolate-tx", "mcp"],
+      "env": { "ISOLATE_URL": "http://localhost:7070" }
     }
   }
 }
 ```
 
-Or with Docker instead of a local JDK:
-`"command": "docker", "args": ["run", "-i", "--rm", "--network=host", "ghcr.io/tathagata1010/isolate", "mcp"]`.
+Add `"ISOLATE_API_KEY": "<key>"` to `env` if the server requires a key. Isolate is also listed in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.tathagata1010/isolate-tx`.
+
+With a JDK instead of Node, the server jar has the same bridge:
+`"command": "java", "args": ["-jar", "/path/to/isolate-server.jar", "mcp", "--url", "http://localhost:7070"]`.
 
 ## Tools
 

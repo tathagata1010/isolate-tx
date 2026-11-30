@@ -14,6 +14,14 @@ import {
 import { startFakeServer } from "./fake-server.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const supportsAwaitUsing = (() => {
+  try {
+    new Function("return (async () => { await using x = null; })");
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 let fake;
 let iso;
@@ -143,14 +151,9 @@ describe("transactions", () => {
     assert.equal(fake.state.txs.get(tx2.txId).status, "COMMITTED");
   });
 
-  test("await using syntax works where the runtime supports it", async (t) => {
-    let fn;
-    try {
-      fn = new Function("iso", "return (async () => { await using tx = await iso.begin({ agent: 'u' }); await tx.write('u', '1'); return tx.txId; })();");
-    } catch {
-      t.skip("runtime does not support `await using`");
-      return;
-    }
+  // Skip via options: a runtime t.skip() leaves afterEach unrun on Node 20/22, so the fake server leaks.
+  test("await using syntax works where the runtime supports it", { skip: !supportsAwaitUsing && "runtime does not support `await using`" }, async () => {
+    const fn = new Function("iso", "return (async () => { await using tx = await iso.begin({ agent: 'u' }); await tx.write('u', '1'); return tx.txId; })();");
     const txId = await fn(iso);
     assert.equal(fake.state.txs.get(txId).status, "ABORTED");
   });

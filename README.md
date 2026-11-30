@@ -122,13 +122,23 @@ SDK, LangChain.js or Mastra tool. See the [TypeScript client docs](clients/types
 claude mcp add --transport http isolate http://localhost:7070/mcp
 ```
 
+Claude Desktop, Cursor or any stdio client: `{"command": "npx", "args": ["-y", "isolate-tx", "mcp"]}`.
+
 Your agents get `begin_transaction`, `read_keys`, `write_keys`, `queue_effect`, `commit_transaction`
 and friends: a shared scratchpad where two subagents can't claim the same task or clobber the same
 plan. See [MCP setup](docs/mcp.md).
 </details>
 
 <details>
-<summary><b>Java</b> (embedded, no server)</summary>
+<summary><b>Java</b> (embedded, no server) · Maven Central</summary>
+
+```xml
+<dependency>
+  <groupId>io.github.tathagata1010</groupId>
+  <artifactId>isolate-core</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
 
 ```java
 boolean approved = isolate.run(TxOptions.serializable("support-agent"), tx -> {

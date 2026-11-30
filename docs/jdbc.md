@@ -6,7 +6,7 @@ dependencies; you bring the driver you already use.
 
 ```xml
 <dependency>
-  <groupId>dev.isolate</groupId>
+  <groupId>io.github.tathagata1010</groupId>
   <artifactId>isolate-jdbc</artifactId>
   <version>0.1.0</version>
 </dependency>
