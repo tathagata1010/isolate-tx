@@ -3,12 +3,11 @@
 Generates every Isolate diagram twice from one description:
 
   docs/diagrams/<name>.excalidraw   editable source: open at https://excalidraw.com (File > Open)
-  docs/diagrams/<name>.svg          hand-drawn render that GitHub shows inline in the README
+    docs/diagrams/<name>.svg          clean render that GitHub shows inline in the README
 
 Run:  python tools/diagrams/generate.py
-The Virgil font (SIL Open Font License, from the Excalidraw project) is embedded in each SVG.
+The SVGs use common system fonts and have no external asset dependencies.
 """
-import base64
 import json
 import math
 import random
@@ -16,15 +15,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "diagrams"
-FONT = Path(__file__).with_name("Virgil.woff2")
 
-INK = "#1e1e1e"
+INK = "#183247"
 C = {
-    "blue": "#a5d8ff", "green": "#b2f2bb", "yellow": "#ffec99", "red": "#ffc9c9",
-    "purple": "#d0bfff", "orange": "#ffd8a8", "gray": "#e9ecef", "teal": "#96f2d7",
+    "blue": "#dceafa", "green": "#def2e5", "yellow": "#fff1c9", "red": "#fbe3e0",
+    "purple": "#e9e7f4", "orange": "#f8e6d3", "gray": "#eff2f5", "teal": "#ddf2ee",
     "white": "#ffffff", "none": "transparent",
 }
-FONT_STACK = "Virgil, 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive"
+FONT_STACK = "Arial, Helvetica, sans-serif"
 
 
 def esc(s):
@@ -48,7 +46,7 @@ class Diagram:
         return {
             "id": self._id(kind), "type": kind, "x": x, "y": y, "width": w, "height": h,
             "angle": 0, "strokeColor": stroke, "backgroundColor": fill, "fillStyle": "solid",
-            "strokeWidth": 2, "strokeStyle": "dashed" if dashed else "solid", "roughness": 1,
+            "strokeWidth": 1.5, "strokeStyle": "dashed" if dashed else "solid", "roughness": 0,
             "opacity": 100, "groupIds": [], "frameId": None,
             "roundness": {"type": 3} if rounded else None,
             "seed": self.rnd.randint(1, 2**31), "version": 1,
@@ -56,24 +54,15 @@ class Diagram:
             "boundElements": [], "updated": 1764400000000, "link": None, "locked": False,
         }
 
-    def _j(self, amount=1.6):
-        return self.rnd.uniform(-amount, amount)
-
     def _rough_seg(self, x1, y1, x2, y2, stroke=INK, width=1.8, dashed=False):
         if dashed:
             self.svg.append(
                 f'<path d="M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}" stroke="{stroke}" '
                 f'stroke-width="{width}" stroke-dasharray="9 7" fill="none" stroke-linecap="round"/>')
             return
-        length = math.hypot(x2 - x1, y2 - y1)
-        bow = min(3.0, length / 60)
-        for _ in range(2):
-            mx = (x1 + x2) / 2 + self._j(bow)
-            my = (y1 + y2) / 2 + self._j(bow)
-            self.svg.append(
-                f'<path d="M{x1 + self._j():.1f} {y1 + self._j():.1f} Q{mx:.1f} {my:.1f} '
-                f'{x2 + self._j():.1f} {y2 + self._j():.1f}" stroke="{stroke}" stroke-width="{width}" '
-                f'fill="none" stroke-linecap="round" opacity="0.9"/>')
+        self.svg.append(
+            f'<path d="M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}" stroke="{stroke}" '
+            f'stroke-width="{width}" fill="none" stroke-linecap="round"/>')
 
     def _text_size(self, text, size):
         lines = text.split("\n")
@@ -94,23 +83,20 @@ class Diagram:
         left = x if align == "left" else (x - w / 2 if align == "center" else x - w)
         el = self._base("text", left, y, w, h, stroke=color)
         el.update({
-            "text": text, "originalText": text, "fontSize": size, "fontFamily": 1,
+            "text": text, "originalText": text, "fontSize": size, "fontFamily": 2,
             "textAlign": align, "verticalAlign": "middle" if container else "top",
             "containerId": container, "lineHeight": 1.25, "autoResize": True,
         })
         self.els.append(el)
         anchor = {"left": "start", "center": "middle", "right": "end"}[align]
-        self._svg_text(x, y, text, size, color, anchor)
+        self._svg_text(x, y, text, size, color, anchor, "600" if size >= 24 else "normal")
         return el
 
     def box(self, x, y, w, h, label="", fill="white", size=17, dashed=False, title=None):
         el = self._base("rectangle", x, y, w, h, fill=C[fill], dashed=dashed, rounded=True)
         self.els.append(el)
         if fill != "none":
-            pts = [(x + 2 + self._j(1), y + 2 + self._j(1)), (x + w - 2 + self._j(1), y + 2 + self._j(1)),
-                   (x + w - 2 + self._j(1), y + h - 2 + self._j(1)), (x + 2 + self._j(1), y + h - 2 + self._j(1))]
-            d = "M" + " L".join(f"{px:.1f} {py:.1f}" for px, py in pts) + " Z"
-            self.svg.append(f'<path d="{d}" fill="{C[fill]}" stroke="none"/>')
+            self.svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{C[fill]}"/>')
         for (ax, ay), (bx, by) in [((x, y), (x + w, y)), ((x + w, y), (x + w, y + h)),
                                    ((x + w, y + h), (x, y + h)), ((x, y + h), (x, y))]:
             self._rough_seg(ax, ay, bx, by, dashed=dashed)
@@ -127,10 +113,9 @@ class Diagram:
         el = self._base("ellipse", cx - rx, cy - ry, 2 * rx, 2 * ry, fill=C[fill])
         self.els.append(el)
         self.svg.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{C[fill]}" stroke="none"/>')
-        for _ in range(2):
-            self.svg.append(
-                f'<ellipse cx="{cx + self._j(1.2):.1f}" cy="{cy + self._j(1.2):.1f}" rx="{rx + self._j(1.5):.1f}" '
-                f'ry="{ry + self._j(1.5):.1f}" fill="none" stroke="{INK}" stroke-width="1.8" opacity="0.9"/>')
+        self.svg.append(
+            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="none" '
+            f'stroke="{INK}" stroke-width="1.8"/>')
         if label:
             tw, th = self._text_size(label, size)
             self.text(cx, cy - th / 2, label, size=size, align="center")
@@ -186,13 +171,8 @@ class Diagram:
                "elements": self.els,
                "appState": {"gridSize": None, "viewBackgroundColor": "#ffffff"}, "files": {}}
         (OUT / f"{self.name}.excalidraw").write_text(json.dumps(doc, indent=1), encoding="utf-8")
-        font_css = ""
-        if FONT.exists():
-            b64 = base64.b64encode(FONT.read_bytes()).decode()
-            font_css = (f"@font-face{{font-family:Virgil;src:url(data:font/woff2;base64,{b64}) "
-                        f"format('woff2');}}")
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" '
-               f'viewBox="0 0 {self.w} {self.h}"><style>{font_css}</style>'
+             f'viewBox="0 0 {self.w} {self.h}">'
                f'<rect width="100%" height="100%" rx="18" fill="#ffffff"/>' + "".join(self.svg) + "</svg>")
         (OUT / f"{self.name}.svg").write_text(svg, encoding="utf-8")
         print(f"wrote {self.name}.svg + .excalidraw ({len(self.els)} elements)")
@@ -202,33 +182,35 @@ class Diagram:
 #  1. The problem: lost update and write skew
 # =====================================================================
 def anomalies():
-    d = Diagram("anomalies", 1200, 640, seed=11)
-    d.text(600, 22, "Two ways concurrent agents corrupt data (no Isolate)", size=28, align="center")
+    d = Diagram("anomalies", 1280, 720, seed=11)
+    d.text(640, 20, "ISOLATE | Two agents, one refund budget", size=30, align="center")
+    d.text(640, 62, "Both agents see $100. Each tries to approve a $70 refund.", size=18,
+           color="#526473", align="center")
 
-    for px, title, store, a, b, ra, rb, wa, wb, result in [
-        (30, "1. Lost update", "approved = 7", "Agent A", "Agent B", "reads 7", "reads 7",
-         "writes 8", "writes 8", "approved = 8\nexpected 9: one approval lost"),
-        (615, "2. Write skew", "on call:\nAlice, Bob", "Alice's agent", "Bob's agent",
-         "sees 2 on call", "sees 2 on call", "Alice off", "Bob off",
-         "nobody on call\nrule 'at least one' broken"),
-    ]:
-        d.box(px, 70, 555, 520, fill="none", dashed=True, title=title)
-        A = d.box(px + 25, 130, 140, 54, a, fill="blue")
-        S = d.box(px + 205, 130, 145, 54, store, fill="yellow", size=16)
-        B = d.box(px + 390, 130, 140, 54, b, fill="purple")
-        for col in (A, S, B):
-            d.arrow([(col["cx"], col["bottom"] + 4), (col["cx"], 470)], dashed=True, head=False,
-                    color="#adb5bd")
-        d.arrow([(S["cx"] - 4, 225), (A["cx"] + 4, 225)], ra, size=14)
-        d.arrow([(S["cx"] + 4, 265), (B["cx"] - 4, 265)], rb, size=14)
-        d.box(A["cx"] - 62, 295, 124, 44, "LLM thinks\n20 s ...", fill="gray", size=14)
-        d.box(B["cx"] - 62, 295, 124, 44, "LLM thinks\n20 s ...", fill="gray", size=14)
-        d.arrow([(A["cx"] + 4, 385), (S["cx"] - 4, 385)], wa, size=14)
-        d.arrow([(B["cx"] - 4, 425), (S["cx"] + 4, 425)], wb, size=14)
-        d.box(px + 115, 490, 325, 70, result, fill="red", size=16)
+    d.box(30, 110, 600, 555, fill="white", title="WITHOUT CONFLICT CHECK")
+    d.box(650, 110, 600, 555, fill="white", title="WITH ISOLATE SERIALIZABLE")
 
-    d.box(250, 600 - 2, 700, 34, "Isolate:  SNAPSHOT stops lost updates  ·  SERIALIZABLE stops write skew",
-          fill="green", size=16)
+    for x, agent in [(65, "Agent A"), (355, "Agent B")]:
+        d.box(x, 180, 220, 62, f"{agent} reads $100", fill="blue", size=18)
+        d.arrow([(x + 110, 246), (x + 110, 278)])
+        d.box(x, 282, 220, 62, "approves $70", fill="yellow", size=18)
+        d.arrow([(x + 110, 348), (x + 110, 380)])
+        d.box(x, 384, 220, 62, "records $30 left", fill="orange", size=18)
+
+    d.box(65, 495, 510, 112, "$140 sent from a $100 budget\nRecorded balance: $30\n$40 overspent",
+          fill="red", size=18)
+
+    flow = [
+        (180, "Both agents read $100", "blue"),
+        (270, "Agent A commits: balance is $30", "green"),
+        (360, "Agent B's write conflicts", "yellow"),
+        (450, "Retry reads $30; refund is declined", "orange"),
+    ]
+    for y, label, fill in flow:
+        d.box(710, y, 480, 58, label, fill=fill, size=18)
+    for y in (242, 332, 422):
+        d.arrow([(950, y), (950, y + 24)])
+    d.box(710, 540, 480, 76, "One $70 refund sent\n$30 remains; budget respected", fill="green", size=18)
     d.save()
 
 
@@ -236,49 +218,40 @@ def anomalies():
 #  2. Architecture
 # =====================================================================
 def architecture():
-    d = Diagram("architecture", 1240, 900, seed=21)
-    d.text(620, 20, "Isolate architecture (phase 1)", size=30, align="center")
+    d = Diagram("architecture", 1240, 800, seed=21)
+    d.text(620, 20, "ISOLATE | Where it fits", size=30, align="center")
+    d.text(620, 62, "One coordinator keeps changes across agent tools from contradicting each other.",
+           size=18, color="#526473", align="center")
 
-    agents = [d.box(x, 80, 190, 56, n, fill="blue") for x, n in
-              [(250, "Triage agent"), (525, "Billing agent"), (800, "Ops agent")]]
-    sdk = d.box(140, 190, 960, 56,
-                "Agent SDK:  begin · read · write · eager · afterCommit · commit · run(retry)", fill="blue")
-    for a in agents:
-        d.arrow([(a["cx"], a["bottom"] + 2), (a["cx"], sdk["top"] - 4)])
+    agents = [d.box(x, 115, 230, 58, name, fill="blue", size=18) for x, name in
+              [(135, "Support agent A"), (505, "Support agent B"), (875, "Billing agent")]]
+    api = d.box(170, 205, 900, 58, "Your Java code calls isolate.run(...)", fill="teal", size=19)
+    for agent in agents:
+        d.arrow([(agent["cx"], agent["bottom"] + 2), (agent["cx"], api["top"] - 4)])
 
-    d.box(50, 290, 1140, 290, fill="none", dashed=True, title="Transaction coordinator")
-    clock = d.box(80, 345, 220, 90, "Hybrid logical clock\n+ safe watermark", fill="purple")
-    cc = d.box(330, 345, 260, 90, "Concurrency control\nvalidator · commit stripes\nlazy wound-wait · contention",
-               fill="yellow", size=16)
-    pipe = d.box(620, 345, 270, 90, "Commit pipeline\nvalidate > log > apply > deliver", fill="green")
-    rec = d.box(920, 345, 240, 90, "Recovery\nreplay the log", fill="orange")
-    lease = d.box(80, 470, 220, 80, "Lease manager\nepochs = fencing", fill="gray")
-    saga = d.box(330, 470, 260, 80, "Saga engine\nintent > run > compensate", fill="teal")
-    outbox = d.box(620, 470, 270, 80, "Outbox\nirreversible effects", fill="red")
-    metrics = d.box(920, 470, 240, 80, "Metrics\ntokens useful vs wasted", fill="gray")
-    d.arrow([(sdk["cx"], sdk["bottom"] + 2), (sdk["cx"], 340)])
-    d.arrow([(clock["right"] + 2, clock["cy"]), (cc["left"] - 4, cc["cy"])])
-    d.arrow([(cc["right"] + 2, cc["cy"]), (pipe["left"] - 4, pipe["cy"])])
-    d.arrow([(pipe["cx"], pipe["bottom"] + 2), (outbox["cx"], outbox["top"] - 4)])
+    d.box(55, 300, 1130, 260, fill="white", title="ISOLATE COORDINATOR")
+    steps = [
+        (95, "1. Read a\nconsistent view", "blue"),
+        (370, "2. Buffer proposed\nchanges", "yellow"),
+        (645, "3. Check for\nconflicts", "orange"),
+        (920, "4. Commit, then\napply changes", "green"),
+    ]
+    boxes = [d.box(x, 380, 225, 100, label, fill=fill, size=18) for x, label, fill in steps]
+    for first, second in zip(boxes, boxes[1:]):
+        d.arrow([(first["right"] + 3, first["cy"]), (second["left"] - 4, second["cy"])])
+    d.text(620, 505, "Conflicts retry from fresh data. Queued payments run only after commit.",
+           size=17, color="#526473", align="center")
 
-    log = d.box(120, 640, 320, 86, "Transaction log\nappend-only · CRC32C · fsync\nfenced by epoch",
-                fill="orange", size=16)
-    adapters = d.box(500, 640, 330, 86, "Resource adapters\nversioned readAt(ts)\nidempotent, fenced apply",
-                     fill="green", size=16)
-    effects = d.box(890, 640, 290, 86, "Effect handlers\nidempotency key txId:seq", fill="red", size=16)
-    d.arrow([(log["cx"], 583), (log["cx"], log["top"] - 4)], "1. commit record", label_dy="right")
-    d.arrow([(adapters["cx"], 583), (adapters["cx"], adapters["top"] - 4)], "2. apply writes",
-            label_dy="right")
-    d.arrow([(effects["cx"], 583), (effects["cx"], effects["top"] - 4)], "3. deliver effects",
-            label_dy="right")
-
-    for x, w, n in [(470, 120, "Ticketing"), (605, 90, "CRM"), (710, 150, "Config store"),
-                    (900, 270, "Email · Payments · Slack")]:
-        e = d.box(x, 790, w, 50, n, fill="gray", size=16)
-    d.arrow([(adapters["cx"], adapters["bottom"] + 2), (adapters["cx"], 785)])
-    d.arrow([(effects["cx"], effects["bottom"] + 2), (effects["cx"], 785)])
-    d.text(280, 800, "external systems with\nno transactions of their own", size=16, color="#495057",
-           align="center")
+    systems = [
+        (115, "Ticket / CRM data", "gray", [(960, 562), (960, 590), (240, 590), (240, 646)], None),
+        (495, "Account budget", "yellow", [(1030, 562), (1030, 615), (620, 615), (620, 646)], None),
+        (875, "Payment service", "red", [(1100, 562), (1100, 646)], "after commit"),
+    ]
+    for x, label, fill, route, effect_label in systems:
+        d.box(x, 650, 250, 62, label, fill=fill, size=18)
+        d.arrow(route, effect_label, size=14, label_dy="right")
+    d.text(620, 740, "Isolate coordinates systems that do not share a database transaction.",
+           size=17, color="#526473", align="center")
     d.save()
 
 
@@ -286,40 +259,41 @@ def architecture():
 #  3. Commit flow (sequence)
 # =====================================================================
 def commit_flow():
-    d = Diagram("commit-flow", 1200, 900, seed=31)
-    d.text(600, 18, "Life of a commit", size=30, align="center")
-    cols = {"agent": 140, "coord": 385, "log": 625, "adapt": 860, "out": 1080}
-    names = {"agent": ("Agent", "blue"), "coord": ("Coordinator", "green"), "log": ("Transaction log", "orange"),
-             "adapt": ("Resource adapters", "yellow"), "out": ("Outbox / effects", "red")}
-    for k, x in cols.items():
-        n, f = names[k]
-        d.box(x - 90, 70, 180, 52, n, fill=f, size=16)
-        d.arrow([(x, 126), (x, 860)], dashed=True, head=False, color="#adb5bd")
+    d = Diagram("commit-flow", 1240, 790, seed=31)
+    d.text(620, 18, "ISOLATE | One refund, from request to payment", size=30, align="center")
+    d.text(620, 58, "The payment is not released until the budget change is committed.",
+           size=18, color="#526473", align="center")
+    cols = {"agent": 140, "coord": 385, "log": 625, "adapt": 860, "out": 1090}
+    names = {"agent": ("Support agent", "blue"), "coord": ("Isolate", "teal"), "log": ("Commit log", "orange"),
+             "adapt": ("Budget store", "yellow"), "out": ("Refund handler", "red")}
+    for key, x in cols.items():
+        name, fill = names[key]
+        d.box(x - 90, 92, 180, 52, name, fill=fill, size=16)
+        d.arrow([(x, 148), (x, 675)], dashed=True, head=False, color="#aab7c2")
 
-    def msg(y, a, b, label, dashed=False, color=INK):
-        xa, xb = cols[a], cols[b]
-        s = 1 if xb > xa else -1
-        d.arrow([(xa + 4 * s, y), (xb - 4 * s, y)], label, dashed=dashed, color=color, size=15)
+    def msg(y, sender, receiver, label, dashed=False):
+        start, end = cols[sender], cols[receiver]
+        direction = 1 if end > start else -1
+        d.arrow([(start + 4 * direction, y), (end - 4 * direction, y)], label,
+                dashed=dashed, size=15)
 
-    def note(y, col, text, fill="gray", w=230, h=48):
-        d.box(cols[col] - w / 2, y, w, h, text, fill=fill, size=14)
+    def note(y, column, text, fill="gray", width=230, height=48):
+        d.box(cols[column] - width / 2, y, width, height, text, fill=fill, size=14)
 
-    msg(170, "agent", "coord", "begin()")
-    msg(215, "coord", "agent", "snapshot = safe watermark", dashed=True)
-    msg(265, "agent", "adapt", "read(key) as of snapshot")
-    msg(310, "adapt", "agent", "newest version <= snapshot", dashed=True)
-    note(335, "agent", "LLM thinks ...\nwrites stay in a buffer", w=210)
-    msg(420, "agent", "coord", "commit()")
-    note(440, "coord", "lock stripes (sorted)\nvalidate vs version index", fill="yellow", w=240)
-    msg(530, "coord", "log", "append Committed(writes, effects)")
-    d.box(cols["log"] - 85, 545, 170, 36, "COMMIT POINT", fill="red", size=15)
-    msg(625, "coord", "adapt", "apply(txId, epoch)")
-    msg(675, "coord", "log", "append Applied")
-    msg(725, "coord", "out", "deliver(key = txId:seq)")
-    msg(775, "coord", "agent", "CommitResult(commitTs)", dashed=True)
-    d.box(700, 790, 470, 70, "Crash after the commit point?\nRecovery replays the log and finishes the job.",
-          fill="green", size=15)
-    d.box(30, 790, 300, 70, "Conflict at validation?\nabort · compensate sagas · retry", fill="red", size=15)
+    msg(185, "agent", "coord", "request $70 refund")
+    msg(230, "coord", "adapt", "read available balance")
+    msg(275, "adapt", "coord", "$100 available", dashed=True)
+    note(300, "agent", "Agent decides to approve\nchanges stay buffered", width=210)
+    msg(385, "agent", "coord", "commit approval")
+    note(405, "coord", "Check: did another agent\nchange this balance?", fill="yellow", width=240)
+    msg(480, "coord", "log", "record $30 balance + refund")
+    d.box(cols["log"] - 88, 495, 176, 38, "DURABLE COMMIT", fill="green", size=15)
+    msg(555, "coord", "adapt", "apply $30 balance")
+    msg(600, "coord", "out", "send $70 after commit")
+    msg(645, "coord", "agent", "approved", dashed=True)
+    d.box(30, 690, 565, 70, "Second agent: conflict → retry → sees $30 → decline", fill="yellow", size=16)
+    d.box(645, 690, 565, 70, "Crash after commit? Recovery finishes the recorded work.",
+          fill="gray", size=16)
     d.save()
 
 
@@ -328,31 +302,29 @@ def commit_flow():
 # =====================================================================
 def concurrency_policy():
     d = Diagram("concurrency-policy", 1200, 600, seed=41)
-    d.text(600, 18, "Choosing a concurrency policy when aborts cost tokens", size=28, align="center")
+    d.text(600, 18, "ISOLATE | How agents share busy data", size=30, align="center")
+    d.text(600, 55, "Each policy protects correctness; they trade waiting against repeated work.",
+           size=18, color="#526473", align="center")
     cards = [
-        ("OPTIMISTIC", "blue", "work freely,\nvalidate at commit", "low contention", "hot keys: many aborts,\ntokens burned"),
-        ("PESSIMISTIC", "purple", "lock each key on first\naccess, read the latest", "high contention",
-         "cold keys: agents\nwait for nothing"),
-        ("ADAPTIVE", "green", "lock only keys that are\nhot AND expensive", "mixed workloads",
-         "contention shifts faster\nthan the estimate"),
+        ("OPTIMISTIC", "blue", "Try the change;\ncheck before commit", "Rare conflicts", "May repeat paid\nagent work"),
+        ("PESSIMISTIC", "purple", "Wait for a lock\nbefore changing data", "Busy shared keys", "Other agents\nmay wait"),
+        ("ADAPTIVE", "green", "Lock hot keys when\nwork is expensive", "Mixed workloads", "Adjusts from\nrecent conflicts"),
     ]
     for i, (name, fill, how, wins, loses) in enumerate(cards):
         x = 40 + i * 385
         d.box(x, 80, 350, 270, fill=fill)
         d.text(x + 175, 95, name, size=24, align="center")
-        d.text(x + 24, 140, "how", size=15, color="#495057")
+        d.text(x + 24, 140, "HOW IT WORKS", size=14, color="#526473")
         d.text(x + 24, 160, how, size=17)
-        d.text(x + 24, 215, "wins", size=15, color="#2b8a3e")
+        d.text(x + 24, 215, "GOOD FIT", size=14, color="#287a52")
         d.text(x + 24, 235, wins, size=17)
-        d.text(x + 24, 268, "loses", size=15, color="#c92a2a")
+        d.text(x + 24, 268, "TRADE-OFF", size=14, color="#a23a36")
         d.text(x + 24, 288, loses, size=17)
-    d.box(130, 385, 940, 70,
-          "ADAPTIVE locks a key  if  contention(key) x tokens at stake  >=  threshold\n"
-          "contention = moving average of recent conflicts on that key", fill="yellow", size=18)
-    d.box(130, 480, 940, 80,
-          "Lazy wound-wait: wait for a busy holder; wound a younger holder only if it is blocked.\n"
-          "Only blocked agents can deadlock, so paid LLM work is not thrown away. Age survives retries.",
-          fill="gray", size=17)
+    d.box(130, 390, 940, 90,
+          "Every policy checks for conflicts before commit.\nThe policy changes cost and waiting, not the safety rule.",
+          fill="teal", size=18)
+    d.text(600, 515, "Use optimistic for quiet data; consider locks when agents repeatedly collide.",
+           size=17, color="#526473", align="center")
     d.save()
 
 
@@ -361,35 +333,37 @@ def concurrency_policy():
 # =====================================================================
 def failover_fencing():
     d = Diagram("failover-fencing", 1240, 680, seed=51)
-    d.text(620, 18, "Failover: why a zombie coordinator can't corrupt anything", size=28, align="center")
-    lanes = [("Coordinator A\n(epoch 1)", 140, "blue"), ("Coordinator B\n(epoch 2)", 270, "purple"),
-             ("Transaction log", 400, "orange"), ("Resource adapter", 520, "yellow")]
+    d.text(620, 18, "ISOLATE | A paused coordinator cannot write stale data", size=28, align="center")
+    d.text(620, 55, "A new coordinator takes over; the log and stores reject the old epoch.",
+           size=18, color="#526473", align="center")
+    lanes = [("Coordinator A\nepoch 1", 140, "blue"), ("Coordinator B\nepoch 2", 270, "purple"),
+             ("Commit log", 400, "orange"), ("Data store", 520, "yellow")]
     for name, y, fill in lanes:
         d.box(30, y - 30, 200, 60, name, fill=fill, size=16)
         d.arrow([(240, y), (1210, y)], dashed=True, head=False, color="#ced4da")
-    d.text(1210, 590, "time >", size=16, color="#868e96", align="right")
+    d.text(1210, 590, "time >", size=16, color="#526473", align="right")
 
     d.box(270, 115, 150, 50, "commit tx 7", fill="green", size=16)
     d.box(290, 380, 110, 40, "append ok", fill="green", size=14)
     d.arrow([(345, 167), (345, 375)], "epoch 1", size=14, label_at=0.6)
 
-    d.box(450, 112, 330, 56, "GC pause: 40 s frozen", fill="gray", size=16, dashed=True)
+    d.box(450, 112, 330, 56, "Coordinator A pauses", fill="gray", size=16, dashed=True)
 
-    d.box(470, 242, 170, 56, "lease expired:\nacquire epoch 2", fill="purple", size=15)
-    d.box(470, 375, 170, 50, "EpochStarted(2)\nlog now fenced", fill="purple", size=14)
+    d.box(470, 242, 170, 56, "B takes over\nepoch 2", fill="purple", size=15)
+    d.box(470, 375, 170, 50, "Log accepts\nepoch 2", fill="purple", size=14)
     d.arrow([(555, 300), (555, 370)])
-    d.box(680, 242, 160, 56, "recover():\nreplay log", fill="purple", size=15)
-    d.box(680, 495, 160, 50, "re-apply\n(epoch 2)", fill="purple", size=14)
+    d.box(680, 242, 160, 56, "B recovers\ncommitted work", fill="purple", size=15)
+    d.box(680, 495, 160, 50, "Apply with\nepoch 2", fill="purple", size=14)
     d.arrow([(760, 300), (760, 490)])
 
-    d.box(870, 112, 170, 56, "wakes up,\ntries to commit", fill="blue", size=15)
-    d.box(900, 375, 150, 50, "REJECTED\nepoch 1 < 2", fill="red", size=14)
-    d.box(1060, 495, 140, 50, "REJECTED\nepoch 1 < 2", fill="red", size=14)
+    d.box(870, 112, 170, 56, "A wakes and\ntries an old write", fill="blue", size=15)
+    d.box(900, 375, 150, 50, "REJECTED\nstale epoch", fill="red", size=14)
+    d.box(1060, 495, 140, 50, "REJECTED\nstale epoch", fill="red", size=14)
     d.arrow([(955, 170), (955, 370)], color="#c92a2a")
     d.arrow([(1010, 170), (1010, 330), (1130, 330), (1130, 490)], color="#c92a2a")
 
     d.box(170, 600, 900, 50,
-          "Safety never depends on the zombie noticing. The log and adapters check the epoch themselves.",
+          "Safety is enforced by the log and data store, not by the old coordinator behaving correctly.",
           fill="green", size=16)
     d.save()
 
@@ -398,32 +372,34 @@ def failover_fencing():
 #  6. Transaction state machine
 # =====================================================================
 def state_machine():
-    d = Diagram("tx-state-machine", 1240, 560, seed=61)
-    d.text(620, 18, "Agent transaction states", size=28, align="center")
-    d.ellipse(55, 175, 14, 14, fill="none")
-    d.svg.append('<circle cx="55" cy="175" r="9" fill="#1e1e1e"/>')
-    active = d.box(110, 145, 170, 60, "ACTIVE", fill="blue", size=20)
-    val = d.box(420, 145, 190, 60, "VALIDATING", fill="yellow", size=20)
-    com = d.box(760, 145, 190, 60, "COMMITTED", fill="green", size=20)
-    done = d.box(1040, 140, 170, 70, "APPLIED +\nDELIVERED", fill="green", size=17)
-    abing = d.box(420, 375, 190, 60, "ABORTING", fill="orange", size=20)
-    abed = d.box(760, 375, 190, 60, "ABORTED", fill="red", size=20)
+        d = Diagram("tx-state-machine", 1240, 560, seed=61)
+        d.text(620, 18, "ISOLATE | A transaction's lifecycle", size=30, align="center")
+        d.text(620, 55, "Before commit, a conflict can retry. After commit, recovery finishes the work.",
+           size=18, color="#526473", align="center")
+        d.ellipse(55, 175, 14, 14, fill="none")
+        d.svg.append('<circle cx="55" cy="175" r="9" fill="#183247"/>')
+        active = d.box(110, 145, 170, 60, "ACTIVE", fill="blue", size=20)
+        val = d.box(420, 145, 190, 60, "VALIDATING", fill="yellow", size=20)
+        com = d.box(760, 145, 190, 60, "COMMITTED", fill="green", size=20)
+        done = d.box(1040, 140, 170, 70, "APPLIED +\nDELIVERED", fill="green", size=17)
+        abing = d.box(420, 375, 190, 60, "ABORTING", fill="orange", size=20)
+        abed = d.box(760, 375, 190, 60, "ABORTED", fill="red", size=20)
 
-    d.arrow([(72, 175), (active["left"] - 4, 175)])
-    d.arrow([(active["right"] + 2, 175), (val["left"] - 4, 175)], "commit()")
-    d.arrow([(val["right"] + 2, 175), (com["left"] - 4, 175)], "log append")
-    d.arrow([(com["right"] + 2, 175), (done["left"] - 4, 175)], "apply")
-    d.arrow([(active["cx"], active["bottom"] + 2), (active["cx"], 405), (abing["left"] - 4, 405)],
+        d.arrow([(72, 175), (active["left"] - 4, 175)])
+        d.arrow([(active["right"] + 2, 175), (val["left"] - 4, 175)], "commit()")
+        d.arrow([(val["right"] + 2, 175), (com["left"] - 4, 175)], "log append")
+        d.arrow([(com["right"] + 2, 175), (done["left"] - 4, 175)], "apply")
+        d.arrow([(active["cx"], active["bottom"] + 2), (active["cx"], 405), (abing["left"] - 4, 405)],
             "abort() / wounded /\nlock timeout", label_at=0.72, size=14)
-    d.arrow([(val["cx"], val["bottom"] + 2), (val["cx"], abing["top"] - 4)], "conflict / fenced",
+        d.arrow([(val["cx"], val["bottom"] + 2), (val["cx"], abing["top"] - 4)], "conflict / fenced",
             label_dy=10, size=14)
-    d.arrow([(abing["right"] + 2, 405), (abed["left"] - 4, 405)], "compensate\nsagas in reverse", size=14)
-    d.box(720, 245, 270, 66, "commit point: can no longer abort.\ncrash here => recovery finishes it",
+        d.arrow([(abing["right"] + 2, 405), (abed["left"] - 4, 405)], "undo reversible work", size=14)
+        d.box(720, 245, 270, 66, "Commit point: no longer aborts.\nA crash is recovered from the log.",
           fill="gray", size=14)
-    d.box(110, 470, 1100, 50,
-          "Transactions without saga steps write nothing to the log until commit: read-only work is free.",
+        d.box(110, 470, 1100, 50,
+          "The commit record decides the outcome: retry before it, recover after it.",
           fill="gray", size=16)
-    d.save()
+        d.save()
 
 
 if __name__ == "__main__":

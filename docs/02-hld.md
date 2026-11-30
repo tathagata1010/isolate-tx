@@ -53,6 +53,9 @@ config stores) mostly don't have them. Isolate adds that layer **on top of** tho
 | **Outbox dispatcher** | Delivers irreversible effects after commit with idempotency keys | FR-11, FR-12 |
 | **Lease manager** | Elects one active coordinator and hands out increasing epochs | FR-18 |
 | **Metrics** | Commits, aborts by reason, tokens useful vs. wasted, latency percentiles | FR-20 |
+| **Server** (`isolate-server`) | HTTP + JSON API and MCP endpoint over the same engine; sessions with idle timeout, webhook effects, Prometheus, API keys ([HTTP API](http-api.md), [MCP](mcp.md)) | FR-1, FR-11, FR-20 |
+| **Clients** (`clients/python`, `clients/typescript`) | Thin HTTP clients with the managed retry loop (`run`) on the client side, since the agent's code runs there | FR-8 |
+| **JDBC adapter** (`isolate-jdbc`) | Versioned, fenced, idempotent storage in any SQL database ([guide](jdbc.md)) | FR-18, FR-22 |
 
 ---
 
@@ -82,6 +85,15 @@ If the process dies between 4 and 7, recovery finishes the job from the log.
 Adapters only learn about a write in step 5, after the locks are released. Validating against them
 would race. The coordinator keeps a `key → latest commit timestamp` index updated **inside** the
 critical section, so validation is exact and costs one hash lookup per key.
+
+### Remote agents: where the retry loop lives
+
+Over HTTP, the agent's code runs in the client, so the managed retry loop (`run`) lives in the Python
+and TypeScript clients. The server keeps each attempt as a session and adds what a remote caller needs:
+an **idle timeout** (a crashed agent must not hold locks forever) and **`retryOf`**, which carries the
+wound-wait age into the next attempt so remote retries stay starvation-free. The server's built-in
+store is a materialized view of the log: committed writes are replayed into it at startup, before
+recovery runs.
 
 ### Why readers use a watermark, not "now"
 
@@ -175,7 +187,7 @@ Full reasoning lives in the [ADRs](adr/).
 | **1 (built)** | One coordinator, pluggable log | Everything above |
 | **2** | Coordinators **sharded by resource key**, each with a **Raft-replicated log** | Horizontal scale, automatic failover. Single-shard transactions stay one round trip. |
 | **3** | **Cross-shard transactions** via a transaction record on a home shard (CockroachDB-style parallel commits) | Multi-shard atomicity without blocking 2PC |
-| **4** | gRPC server, tenant quotas, token budgets, OpenTelemetry | Production operability |
+| **4 (partly built)** | HTTP + MCP server, Python and TypeScript clients, JDBC adapter, Prometheus (built); tenant quotas, token budgets, OpenTelemetry, log compaction (next) | Production operability and reach |
 | **5** | Semantic conflict detection (LLM judge on ambiguous writes) | Catches conflicts that touch different keys but contradict each other |
 
 **Sharding trade-off:** sharding by **resource** keeps validation local (all versions of a key live

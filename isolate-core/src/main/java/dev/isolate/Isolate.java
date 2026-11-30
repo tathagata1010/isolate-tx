@@ -49,6 +49,24 @@ public final class Isolate implements AutoCloseable {
     }
 
     /**
+     * Starts a hand-driven retry of an aborted attempt. Keeps the previous attempt's wound-wait age, so a
+     * transaction retried this way only gets older and cannot starve (this is what {@link #run} does
+     * internally). Used by the HTTP server, whose clients drive their own retry loop.
+     *
+     * @param previous the attempt being retried; it must be finished
+     * @param attempt  the number of the attempt being started (2 for the first retry); for metrics
+     */
+    public AgentTransaction beginRetry(TxOptions options, AgentTransaction previous, int attempt) {
+        Objects.requireNonNull(options, "options");
+        Objects.requireNonNull(previous, "previous");
+        if (previous.isActive()) {
+            throw new IllegalStateException("the previous attempt is still active; abort it first");
+        }
+        engine.recordRetry(options.agentId(), attempt - 1);
+        return new AgentTransaction(engine, engine.begin(options, previous.age()));
+    }
+
+    /**
      * Runs {@code body} in a transaction and commits it, retrying retryable aborts (conflicts, wounds,
      * lock timeouts) up to {@link TxOptions#maxAttempts()} times with exponential backoff.
      *

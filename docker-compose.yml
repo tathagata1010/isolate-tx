@@ -1,0 +1,23 @@
+# Local playground: Isolate plus a webhook receiver that logs every post-commit effect.
+#   docker compose up
+#   then run any example in clients/python/examples or clients/typescript/examples
+services:
+  isolate:
+    build: .
+    image: ghcr.io/tathagata1010/isolate:latest
+    ports: ["127.0.0.1:7070:7070"]
+    volumes: ["isolate-data:/data"]
+    environment:
+      ISOLATE_EFFECTS: "issue-refund=http://webhooks:8080/refund,send-email=http://webhooks:8080/email"
+      ISOLATE_WEBHOOK_SECRET: "change-me"
+      # ISOLATE_API_KEY: "set-a-long-random-key"
+    depends_on: [webhooks]
+    restart: unless-stopped
+
+  webhooks:
+    image: mendhak/http-https-echo:35
+    environment:
+      HTTP_PORT: "8080"
+
+volumes:
+  isolate-data:

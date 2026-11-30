@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/tathagata1010/isolate-tx/discussions
+    about: Ask how to use Isolate with your agents

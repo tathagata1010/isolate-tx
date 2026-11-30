@@ -1,0 +1,10 @@
+**/target
+**/node_modules
+**/dist
+clients
+docs
+tools
+.git
+.idea
+.vscode
+isolate-data

@@ -1,0 +1,75 @@
+# Isolate on Kubernetes: ONE coordinator with a persistent volume.
+#
+# Keep replicas at 1. Phase 1 is a single coordinator per log (see docs/deployment.md). A second
+# replica would open its own log and silently split your agents into two worlds. The StatefulSet plus
+# the log's exclusive file lock and epoch fencing make a restarted pod take over safely.
+#
+#   kubectl create secret generic isolate --from-literal=api-key="$(openssl rand -hex 32)" \
+#                                         --from-literal=webhook-secret="$(openssl rand -hex 32)"
+#   kubectl apply -f deploy/kubernetes/isolate.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: isolate
+  labels: { app: isolate }
+spec:
+  serviceName: isolate
+  replicas: 1
+  selector:
+    matchLabels: { app: isolate }
+  template:
+    metadata:
+      labels: { app: isolate }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "7070"
+        prometheus.io/path: /metrics
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
+        runAsUser: 10001
+      containers:
+        - name: isolate
+          image: ghcr.io/tathagata1010/isolate:latest
+          ports:
+            - { name: http, containerPort: 7070 }
+          env:
+            - { name: ISOLATE_DATA_DIR, value: /data }
+            - name: ISOLATE_NODE_ID
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: ISOLATE_API_KEY
+              valueFrom: { secretKeyRef: { name: isolate, key: api-key } }
+            - name: ISOLATE_WEBHOOK_SECRET
+              valueFrom: { secretKeyRef: { name: isolate, key: webhook-secret } }
+            # - { name: ISOLATE_EFFECTS, value: "issue-refund=http://payments.svc/refund" }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 10Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: isolate
+  labels: { app: isolate }
+spec:
+  selector: { app: isolate }
+  ports:
+    - { name: http, port: 7070, targetPort: http }

@@ -1,0 +1,25 @@
+{
+  "name": "isolate-launch-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Isolate product launch video, written as code with Remotion",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render src/index.ts Launch out/isolate-launch.mp4",
+    "still": "remotion still src/index.ts Launch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "@remotion/google-fonts": "4.0.547",
+    "@remotion/transitions": "4.0.547",
+    "@remotion/shapes": "4.0.547",
+    "remotion": "4.0.547",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.9.3"
+  }
+}

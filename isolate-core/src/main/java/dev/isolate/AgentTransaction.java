@@ -130,6 +130,11 @@ public final class AgentTransaction implements AutoCloseable {
         return state.isActive();
     }
 
+    /** Why the transaction aborted, or {@code null} if it did not abort. */
+    public AbortReason abortReason() {
+        return state.abortReason();
+    }
+
     /** Wound-wait priority: lower is older. Kept across retries by {@link Isolate#run}. */
     public long age() {
         return state.age();

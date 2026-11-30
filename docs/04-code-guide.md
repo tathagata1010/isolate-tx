@@ -231,6 +231,32 @@ clever:
 | Replicate the log (Raft) | A new `TxLog` implementation | Anything above `log` |
 | Use etcd for leadership | A new `LeaseManager` honouring `minEpoch` | The builder's takeover sequence |
 
-Before merging, run `mvn install` (84 tests) and the benchmark; the benchmark is how two of the
+Before merging, run `mvn verify` (105 Java tests) plus both client suites and the benchmark; the benchmark is how two of the
 biggest bugs in this project were found. [`ReviewRegressionTest`](../isolate-core/src/test/java/dev/isolate/ReviewRegressionTest.java)
 holds one test per finding of the adversarial review: read it to see which failure modes were closed.
+
+---
+
+## 8. The server and clients
+
+These sit outside the engine and only use its public API (`Isolate`, `AgentTransaction`), so you can
+read them without knowing the internals.
+
+| Class / file | Real outcome |
+|---|---|
+| `isolate-server/.../ServerMain` | Parses flags and env vars, starts the server, prints the banner, handles `mcp` and `version` |
+| `IsolateServer` | Composition root: opens the log, replays it into `KvStore`, builds the coordinator, starts HTTP. Closing drains background work |
+| `KvStore` | The built-in store: an in-memory multi-version map rebuilt from the log's `Committed` records at startup |
+| `TxService` | Turns stateless requests into engine transactions: sessions by id, one request at a time per transaction, idle reaper, `retryOf`, error mapping. **Start here** |
+| `HttpApi` | Routing, auth (constant-time key check), 4 MiB body limit, JSON rendering. No transaction logic |
+| `McpHandler` | JSON-RPC 2.0 for MCP: `initialize`, `tools/list`, `tools/call`; tool descriptions written for the model |
+| `McpStdioBridge` | Forwards stdio MCP messages to `/mcp`, so stdio clients share the one coordinator |
+| `WebhookEffect` | Sends a post-commit effect as a signed POST; non-2xx throws so the outbox retries |
+| `PrometheusMetrics` | Text exposition of the engine's metrics |
+| `Json`, `Requests`, `ApiError`, `ServerConfig` | Small helpers: a strict JSON codec, typed field access, stable error codes, configuration |
+| `isolate-jdbc/.../JdbcResourceAdapter` | Stores versions in SQL; fencing via a conditional `UPDATE` on a per-namespace row |
+| `clients/python/src/isolate_tx/_client.py` | `Isolate`, `Transaction`, `run` (retry loop with jitter and `retryOf`) |
+| `clients/typescript/src/isolate.ts`, `transaction.ts` | The same in TypeScript, plus `isolateTool` in `tool.ts` |
+
+Tests to read first: `ServerTest` (each test is one user-visible behavior over real HTTP),
+`JdbcResourceAdapterTest`, and the clients' `test_run.py` / `client.test.mjs`.

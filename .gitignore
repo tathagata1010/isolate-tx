@@ -6,3 +6,12 @@ target/
 .vscode/
 .DS_Store
 __pycache__/
+.mypy_cache/
+.pytest_cache/
+*.egg-info/
+node_modules/
+dist/
+isolate-data/
+video/out/
+video/public/score.wav
+.github/modernize/
