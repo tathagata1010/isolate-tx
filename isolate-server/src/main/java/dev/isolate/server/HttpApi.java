@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
  */
 final class HttpApi implements AutoCloseable {
     static final int MAX_BODY_BYTES = 4 * 1024 * 1024;
+    private static final long DRAIN_LIMIT_BYTES = 16L * 1024 * 1024;
     private static final String TX_PREFIX = "/v1/tx/";
 
     private final TxService service;
@@ -185,22 +186,34 @@ final class HttpApi implements AutoCloseable {
     }
 
     private static String body(HttpExchange ex) throws IOException {
-        String length = ex.getRequestHeaders().getFirst("Content-Length");
-        if (length != null) {
-            try {
-                if (Long.parseLong(length.trim()) > MAX_BODY_BYTES) {
-                    throw tooLarge();
-                }
-            } catch (NumberFormatException ignored) {
-                // fall through to the bounded read
-            }
-        }
         try (InputStream in = ex.getRequestBody()) {
+            String length = ex.getRequestHeaders().getFirst("Content-Length");
+            if (length != null) {
+                try {
+                    if (Long.parseLong(length.trim()) > MAX_BODY_BYTES) {
+                        discard(in);
+                        throw tooLarge();
+                    }
+                } catch (NumberFormatException ignored) {
+                    // fall through to the bounded read
+                }
+            }
             byte[] bytes = in.readNBytes(MAX_BODY_BYTES + 1);
             if (bytes.length > MAX_BODY_BYTES) {
+                discard(in);
                 throw tooLarge();
             }
             return new String(bytes, StandardCharsets.UTF_8);
+        }
+    }
+
+    // Linux resets a socket closed with unread input, which would drop the 413 before the client reads it.
+    private static void discard(InputStream in) throws IOException {
+        byte[] buffer = new byte[8192];
+        long left = DRAIN_LIMIT_BYTES;
+        int n;
+        while (left > 0 && (n = in.read(buffer, 0, (int) Math.min(buffer.length, left))) > 0) {
+            left -= n;
         }
     }
 

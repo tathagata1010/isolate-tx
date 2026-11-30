@@ -7,7 +7,8 @@
     "studio": "remotion studio",
     "render": "remotion render src/index.ts Launch out/isolate-launch.mp4",
     "still": "remotion still src/index.ts Launch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "render:web": "remotion ffmpeg -hide_banner -loglevel error -y -i out/isolate-launch.mp4 -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart out/isolate-launch-web.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.547",

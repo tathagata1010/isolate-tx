@@ -32,7 +32,7 @@
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({type:'commonjs'}))\"",
-    "test": "npm run build && node --test \"test/*.test.mjs\" \"test/*.test.cjs\"",
+    "test": "npm run build && node --test test/client.test.mjs test/cjs.test.cjs",
     "example": "node examples/refund-race.mjs",
     "prepublishOnly": "npm test"
   },

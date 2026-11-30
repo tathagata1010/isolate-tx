@@ -19,7 +19,8 @@ and there are no third-party logos.
 npm install
 python audio/generate_score.py         # writes public/score.wav (not committed); rerun after timing changes
 npm run studio                         # live preview and scrubbing in the browser
-npm run render                         # -> out/isolate-launch.mp4
+npm run render                         # -> out/isolate-launch.mp4 (full quality, ~47 MB)
+npm run render:web                     # -> out/isolate-launch-web.mp4 (~7 MB, fits GitHub's 10 MB README upload)
 npx remotion still src/index.ts Launch out/poster.png --frame=930   # poster / thumbnail
 ```
 
