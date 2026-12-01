@@ -10,6 +10,7 @@ Isolate stops that, in any language, with one `docker run`.**
 [![CI](https://github.com/tathagata1010/isolate-tx/actions/workflows/ci.yml/badge.svg)](https://github.com/tathagata1010/isolate-tx/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/isolate-tx?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/isolate-tx/)
 [![npm](https://img.shields.io/npm/v/isolate-tx?logo=npm&label=npm)](https://www.npmjs.com/package/isolate-tx)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.tathagata1010/isolate-core?logo=apachemaven&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.tathagata1010/isolate-core)
 ![Tests](https://img.shields.io/badge/tests-209%20passing-brightgreen)
 ![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
@@ -25,7 +26,8 @@ Isolate stops that, in any language, with one `docker run`.**
 **Get it:** [PyPI](https://pypi.org/project/isolate-tx/) · [npm](https://www.npmjs.com/package/isolate-tx) ·
 [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.tathagata1010/isolate-tx) ·
 [Docker image](https://github.com/tathagata1010/isolate-tx/pkgs/container/isolate) ·
-[Release jars](https://github.com/tathagata1010/isolate-tx/releases/latest) · Maven Central (coming soon)
+[Release jars](https://github.com/tathagata1010/isolate-tx/releases/latest) ·
+[Maven Central](https://central.sonatype.com/namespace/io.github.tathagata1010)
 
 </div>
 
@@ -137,7 +139,7 @@ plan. See [MCP setup](docs/mcp.md).
 </details>
 
 <details>
-<summary><b>Java</b> (embedded, no server) · Maven Central (coming soon)</summary>
+<summary><b>Java</b> (embedded, no server) · <a href="https://central.sonatype.com/artifact/io.github.tathagata1010/isolate-core">Maven Central</a></summary>
 
 ```xml
 <dependency>
