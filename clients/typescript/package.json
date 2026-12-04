@@ -65,7 +65,7 @@
     "url": "https://github.com/tathagata1010/isolate-tx/issues"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "typescript": "~5.9.3"
   }
 }
