@@ -3,7 +3,7 @@
 #   docker build -t isolate .
 #   docker run -p 7070:7070 -v isolate-data:/data isolate
 
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY isolate-core isolate-core
