@@ -13,7 +13,7 @@ COPY isolate-cli isolate-cli
 COPY isolate-bench isolate-bench
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl isolate-server -am package -DskipTests
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 LABEL org.opencontainers.image.title="isolate" \
       org.opencontainers.image.description="Transactions for AI agents: stop concurrent agents from overwriting each other" \
       org.opencontainers.image.source="https://github.com/tathagata1010/isolate-tx" \
